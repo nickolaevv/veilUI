@@ -40,7 +40,7 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title("VeilUI")
             .with_inner_size(overlay::WINDOW_SIZE)
-            .with_position([100.0, 100.0])
+            .with_position(overlay::PARKED_POS)
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top()

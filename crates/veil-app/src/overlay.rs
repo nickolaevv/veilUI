@@ -8,9 +8,13 @@ use veil_item::{Item, Rarity};
 use crate::clipboard::{self, ClipEvent};
 use crate::platform;
 
-/// Size of the (transparent, click-through) window. The visible panel is
-/// drawn in its top-left corner and sized to its content.
+/// Initial window size. After each item the window shrinks to the panel, so
+/// nothing but the panel is ever on screen.
 pub const WINDOW_SIZE: [f32; 2] = [340.0, 360.0];
+/// Where the window waits while there is nothing to show: off every monitor,
+/// so an idle VeilUI is invisible even if window transparency is unavailable.
+pub const PARKED_POS: [f32; 2] = [-10_000.0, -10_000.0];
+const PANEL_MAX_WIDTH: f32 = 320.0;
 /// How long the panel stays visible after a copy.
 const SHOW_FOR: Duration = Duration::from_secs(8);
 /// Gap between the cursor and the panel, in points.
@@ -36,6 +40,10 @@ pub struct Overlay {
     evaluator: Box<dyn Evaluator>,
     shown: Option<Shown>,
     pending_demo: Option<String>,
+    /// Set when a new item arrived and the window must move to the cursor
+    /// once the panel size is known.
+    needs_placement: bool,
+    parked: bool,
 }
 
 impl Overlay {
@@ -47,10 +55,20 @@ impl Overlay {
             evaluator: Box::new(QuickEvaluator),
             shown: None,
             pending_demo: config.demo_item,
+            needs_placement: false,
+            parked: true,
         }
     }
 
-    fn show_text(&mut self, ctx: &egui::Context, text: &str) {
+    fn show(&mut self, content: Content) {
+        self.shown = Some(Shown {
+            content,
+            since: Instant::now(),
+        });
+        self.needs_placement = true;
+    }
+
+    fn show_text(&mut self, text: &str) {
         let content = match veil_item::parse(text) {
             Ok(item) => {
                 let eval = self.evaluator.evaluate(&item);
@@ -61,11 +79,7 @@ impl Overlay {
             }
             Err(e) => Content::Error(e.to_string()),
         };
-        self.shown = Some(Shown {
-            content,
-            since: Instant::now(),
-        });
-        move_near_cursor(ctx);
+        self.show(content);
     }
 }
 
@@ -78,31 +92,34 @@ impl eframe::App for Overlay {
         let ctx = ui.ctx().clone();
 
         if let Some(text) = self.pending_demo.take() {
-            self.show_text(&ctx, &text);
+            self.show_text(&text);
         }
         while let Ok(event) = self.rx.try_recv() {
             match event {
-                ClipEvent::Item(text) => self.show_text(&ctx, &text),
-                ClipEvent::Error(e) => {
-                    self.shown = Some(Shown {
-                        content: Content::Error(e),
-                        since: Instant::now(),
-                    });
-                }
+                ClipEvent::Item(text) => self.show_text(&text),
+                ClipEvent::Error(e) => self.show(Content::Error(e)),
             }
         }
 
-        let Some(shown) = &self.shown else { return };
-        let elapsed = shown.since.elapsed();
-        if elapsed >= SHOW_FOR {
+        if self
+            .shown
+            .as_ref()
+            .is_some_and(|s| s.since.elapsed() >= SHOW_FOR)
+        {
             self.shown = None;
-            return;
         }
+        let Some(shown) = &self.shown else {
+            if !self.parked {
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(PARKED_POS.into()));
+                self.parked = true;
+            }
+            return;
+        };
         // Wake up again to hide the panel when its time is up.
-        ctx.request_repaint_after(SHOW_FOR - elapsed);
+        ctx.request_repaint_after(SHOW_FOR.saturating_sub(shown.since.elapsed()));
 
-        panel_frame(&shown.content).show(ui, |ui| {
-            ui.set_max_width(WINDOW_SIZE[0] - 24.0);
+        let panel = panel_frame(&shown.content).show(ui, |ui| {
+            ui.set_max_width(PANEL_MAX_WIDTH);
             match &shown.content {
                 Content::Item { item, eval } => item_ui(ui, item, eval),
                 Content::Error(e) => {
@@ -110,6 +127,16 @@ impl eframe::App for Overlay {
                 }
             }
         });
+
+        // Shrink the window to the panel (+1 point for the border).
+        let size = panel.response.rect.max.to_vec2() + egui::vec2(1.0, 1.0);
+        if (ctx.content_rect().size() - size).length() > 1.0 {
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+        }
+        if std::mem::take(&mut self.needs_placement) {
+            move_near_cursor(&ctx, size);
+            self.parked = false;
+        }
     }
 }
 
@@ -198,26 +225,37 @@ fn rarity_color(r: Rarity) -> Color32 {
 }
 
 /// Move the overlay window next to the mouse cursor, flipping it to the
-/// other side when it would leave the screen.
-fn move_near_cursor(ctx: &egui::Context) {
+/// other side when it would leave the monitor the cursor is on.
+fn move_near_cursor(ctx: &egui::Context, size: egui::Vec2) {
     let Some((x, y)) = platform::cursor_position() else {
+        // No cursor position (non-Windows dev builds): show at a fixed spot.
+        ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
+            100.0, 100.0,
+        )));
         return;
     };
-    let (ppp, monitor) = ctx.input(|i| {
-        let vp = i.viewport();
-        (vp.native_pixels_per_point.unwrap_or(1.0), vp.monitor_size)
-    });
-    let cursor = egui::pos2(x as f32 / ppp, y as f32 / ppp);
-    let [w, h] = WINDOW_SIZE;
+    let ppp = ctx.input(|i| i.viewport().native_pixels_per_point.unwrap_or(1.0));
+    // Work in physical pixels, like the Win32 coordinates, and convert at the end.
+    let (w, h) = (size.x * ppp, size.y * ppp);
+    let gap = CURSOR_GAP * ppp;
+    let (cx, cy) = (x as f32, y as f32);
 
-    let mut pos = cursor + egui::vec2(CURSOR_GAP, CURSOR_GAP);
-    if let Some(mon) = monitor {
-        if pos.x + w > mon.x {
-            pos.x = cursor.x - w - CURSOR_GAP;
+    let mut px = cx + gap;
+    let mut py = cy + gap;
+    if let Some([left, top, right, bottom]) =
+        platform::monitor_work_area(x, y).map(|r| r.map(|v| v as f32))
+    {
+        if px + w > right {
+            px = cx - gap - w;
         }
-        if pos.y + h > mon.y {
-            pos.y = (mon.y - h).max(0.0);
+        px = px.max(left);
+        if py + h > bottom {
+            py = bottom - h;
         }
+        py = py.max(top);
     }
-    ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
+    ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
+        px / ppp,
+        py / ppp,
+    )));
 }

@@ -39,10 +39,12 @@ pub fn spawn_watcher(tx: Sender<ClipEvent>, ctx: eframe::egui::Context, require_
                 if seq.is_some() && seq == last_seq {
                     continue;
                 }
-                last_seq = seq;
+                // The game may still hold the clipboard open: retry this
+                // sequence number on the next tick instead of skipping it.
                 let Ok(text) = clipboard.get_text() else {
                     continue;
                 };
+                last_seq = seq;
                 // Without a sequence number (non-Windows) fall back to comparing text.
                 if seq.is_none() && text == last_text {
                     continue;

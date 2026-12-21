@@ -83,3 +83,22 @@ fn rejects_non_items() {
         Err(ParseError::NonEnglishClient)
     );
 }
+
+#[test]
+fn flavour_before_corrupted_and_note() {
+    let text =
+        fixture("unique_weapon.txt") + "--------\nCorrupted\n--------\nNote: ~price 1 exalted\n";
+    let item = parse(&text).unwrap();
+    assert!(item.corrupted);
+    assert_eq!(item.mods.len(), 2);
+    assert_eq!(item.other.len(), 3);
+}
+
+#[test]
+fn gem_tag_line_keeps_properties() {
+    let text = "Item Class: Skill Gems\nRarity: Gem\nFireball\n--------\nSpell, Projectile, AoE, Fire\nLevel: 1\nMana Cost: 12\nCast Time: 1.20 sec\n--------\nLaunches a fiery sphere.\n";
+    let item = parse(text).unwrap();
+    assert_eq!(item.property("Level").unwrap().number(), Some(1.0));
+    assert_eq!(item.property("Mana Cost").unwrap().number(), Some(12.0));
+    assert!(item.mods.iter().all(|m| !m.text.starts_with("Level")));
+}

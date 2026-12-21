@@ -205,7 +205,9 @@ pub fn parse(text: &str) -> Result<Item, ParseError> {
         other: Vec::new(),
     };
 
-    let last_index = rest.len().saturating_sub(1);
+    // Flags and notes (Corrupted, Note: ~price) can follow unique flavour
+    // text, so "last" means the last section that carries content.
+    let last_index = rest.iter().rposition(|s| !is_flag_or_note(s)).unwrap_or(0);
     for (i, section) in rest.iter().enumerate() {
         parse_section(&mut item, section, i == 0, i == last_index);
     }
@@ -238,7 +240,7 @@ fn parse_section(item: &mut Item, section: &[&str], first: bool, last: bool) {
         item.other.extend(section.iter().map(|l| l.to_string()));
         return;
     }
-    if first && section.iter().all(|l| is_property_line(l)) {
+    if first && is_property_block(section) {
         item.properties
             .extend(section.iter().filter_map(|l| parse_property(l)));
         return;
@@ -265,17 +267,29 @@ fn parse_section(item: &mut Item, section: &[&str], first: bool, last: bool) {
     }
 }
 
-fn is_property_line(line: &str) -> bool {
-    match line.split_once(": ") {
-        Some((key, _)) => {
-            !key.is_empty()
-                && key
-                    .chars()
-                    .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '\'')
-        }
-        // Lines like "Two Handed Sword" or "Quarterstaff" in weapon blocks.
-        None => !line.chars().any(|c| c.is_ascii_digit()) && line.split(' ').count() <= 3,
-    }
+fn is_flag_or_note(section: &[&str]) -> bool {
+    matches!(section, ["Corrupted" | "Unidentified" | "Mirrored"])
+        || section.iter().all(|l| l.starts_with("Note:"))
+}
+
+fn is_key_value(line: &str) -> bool {
+    line.split_once(": ").is_some_and(|(key, _)| {
+        !key.is_empty()
+            && key
+                .chars()
+                .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '\'')
+    })
+}
+
+/// The block right after the header: `Key: Value` lines, optionally led by a
+/// line without numbers such as "Quarterstaff" or a gem's tag list
+/// "Spell, Projectile, AoE, Fire".
+fn is_property_block(section: &[&str]) -> bool {
+    let tail = match section.split_first() {
+        Some((h, t)) if !is_key_value(h) && !h.chars().any(|c| c.is_ascii_digit()) => t,
+        _ => section,
+    };
+    !tail.is_empty() && tail.iter().all(|l| is_key_value(l))
 }
 
 fn parse_property(line: &str) -> Option<Property> {

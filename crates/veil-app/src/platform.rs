@@ -62,3 +62,32 @@ pub fn clipboard_sequence() -> Option<u32> {
 pub fn clipboard_sequence() -> Option<u32> {
     None
 }
+
+/// Work area (left, top, right, bottom, physical pixels, taskbar excluded)
+/// of the monitor that contains the given point.
+#[cfg(windows)]
+pub fn monitor_work_area(x: i32, y: i32) -> Option<[i32; 4]> {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    // SAFETY: `info` is zeroed with `cbSize` set, as GetMonitorInfoW requires.
+    unsafe {
+        let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
+        if monitor.is_null() {
+            return None;
+        }
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return None;
+        }
+        let r = info.rcWork;
+        Some([r.left, r.top, r.right, r.bottom])
+    }
+}
+
+#[cfg(not(windows))]
+pub fn monitor_work_area(_x: i32, _y: i32) -> Option<[i32; 4]> {
+    None
+}
