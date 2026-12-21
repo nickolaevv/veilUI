@@ -1,0 +1,8 @@
+[package]
+name = "veil-eval"
+description = "Build-specific item evaluation for VeilUI"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+veil-item.workspace = true

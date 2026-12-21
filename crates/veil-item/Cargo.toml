@@ -1,0 +1,7 @@
+[package]
+name = "veil-item"
+description = "Parser for Path of Exile 2 item text copied with Ctrl+C"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
