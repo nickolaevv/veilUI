@@ -162,3 +162,29 @@ pub fn fix_layered_window(title: &str) -> bool {
 pub fn fix_layered_window(_title: &str) -> bool {
     true
 }
+
+/// Show a folder in Explorer.
+pub fn open_folder(dir: &std::path::Path) {
+    let _ = std::fs::create_dir_all(dir);
+    #[cfg(windows)]
+    let _ = std::process::Command::new("explorer").arg(dir).spawn();
+    #[cfg(not(windows))]
+    let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+}
+
+/// Native "open file" dialog for a PoB build (`.xml`).
+#[cfg(windows)]
+pub fn pick_build_file(start: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("Выбери билд Path of Building")
+        .add_filter("Path of Building build", &["xml"]);
+    if let Some(dir) = start {
+        dialog = dialog.set_directory(dir);
+    }
+    dialog.pick_file()
+}
+
+#[cfg(not(windows))]
+pub fn pick_build_file(_start: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    None
+}

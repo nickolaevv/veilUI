@@ -4,11 +4,19 @@
 //!   veilui            normal mode, reacts to Ctrl+C in the game window
 //!   veilui --any-window   also react to item text copied in other windows
 //!   veilui --demo     show a sample item right away (no game needed)
+//!
+//! Settings live in the user profile (see `config.rs`); the tray icon picks
+//! the build and quits.
+
+// Release builds are started by double-click: no console window.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod clipboard;
+mod config;
 mod fonts;
 mod overlay;
 mod platform;
+mod tray;
 
 use eframe::egui;
 
@@ -35,10 +43,9 @@ Item Level: 75
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |flag: &str| args.iter().any(|a| a == flag);
-    let config = overlay::Config {
-        require_game_focus: !has("--any-window") && !has("--demo"),
-        demo_item: has("--demo").then(|| DEMO_ITEM.to_string()),
-    };
+    let mut settings = config::Settings::load();
+    settings.any_window |= has("--any-window") || has("--demo");
+    let demo_item = has("--demo").then(|| DEMO_ITEM.to_string());
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -56,15 +63,14 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
-    println!(
-        "VeilUI {} started. Hover an item in game and press Ctrl+C.",
-        env!("CARGO_PKG_VERSION")
-    );
-    println!("Close this console window to quit.");
+    config::log(&format!("VeilUI {} started", env!("CARGO_PKG_VERSION")));
+    if let Some(dir) = config::dir() {
+        config::log(&format!("Settings: {}", dir.display()));
+    }
 
     eframe::run_native(
         "VeilUI",
         options,
-        Box::new(move |cc| Ok(Box::new(overlay::Overlay::new(cc, config)))),
+        Box::new(move |cc| Ok(Box::new(overlay::Overlay::new(cc, settings, demo_item)))),
     )
 }

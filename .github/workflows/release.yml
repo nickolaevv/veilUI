@@ -1,0 +1,44 @@
+name: Release
+
+# Push a tag like v0.2.0 to build veilui.exe and publish it as a GitHub
+# Release that friends can download without installing Rust.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      # SHA-256 repository: actions/checkout cannot fetch it (see ci.yml).
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+      - run: cargo build --release -p veil-app
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist/VeilUI | Out-Null
+          Copy-Item target/release/veilui.exe dist/VeilUI/
+          Copy-Item docs/FRIENDS.md dist/VeilUI/README.md
+          Copy-Item crates/veil-app/assets/fonts/OFL.txt dist/VeilUI/FONTS-LICENSE-OFL.txt
+          Compress-Archive -Path dist/VeilUI -DestinationPath "dist/VeilUI-${{ github.ref_name }}-windows.zip"
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/*.zip \
+            --repo "${{ github.repository }}" \
+            --title "VeilUI ${{ github.ref_name }}" \
+            --notes-file docs/FRIENDS.md
