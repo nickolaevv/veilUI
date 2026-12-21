@@ -11,6 +11,9 @@ mod platform;
 
 use eframe::egui;
 
+/// Native window title; `platform::fix_layered_window` finds our window by it.
+pub const WINDOW_TITLE: &str = "VeilUI";
+
 const DEMO_ITEM: &str = "Item Class: Rings
 Rarity: Rare
 Gale Loop
@@ -38,7 +41,7 @@ fn main() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("VeilUI")
+            .with_title(WINDOW_TITLE)
             .with_inner_size(overlay::WINDOW_SIZE)
             .with_position(overlay::PARKED_POS)
             .with_decorations(false)

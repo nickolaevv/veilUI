@@ -91,3 +91,74 @@ pub fn monitor_work_area(x: i32, y: i32) -> Option<[i32; 4]> {
 pub fn monitor_work_area(_x: i32, _y: i32) -> Option<[i32; 4]> {
     None
 }
+
+/// Make the click-through window actually render.
+///
+/// `with_mouse_passthrough(true)` gives the window `WS_EX_LAYERED |
+/// WS_EX_TRANSPARENT`. A layered window that never got
+/// `SetLayeredWindowAttributes` is not composited on some drivers (seen on
+/// an AMD RX 9070 XT): egui draws normally but the screen shows only an empty
+/// frame. Setting full alpha once fixes it and keeps clicks passing through.
+///
+/// Returns `false` while our window is not found or not layered yet, so the
+/// caller can retry on a later frame.
+#[cfg(windows)]
+pub fn fix_layered_window(title: &str) -> bool {
+    use windows_sys::core::BOOL;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowLongW, GetWindowTextW, GetWindowThreadProcessId,
+        SetLayeredWindowAttributes, GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED,
+    };
+
+    struct Search {
+        title: Vec<u16>,
+        pid: u32,
+        found: HWND,
+    }
+
+    unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        // SAFETY: lparam is the `&mut Search` passed to EnumWindows below,
+        // alive for the whole enumeration.
+        let search = unsafe { &mut *(lparam as *mut Search) };
+        let mut pid = 0u32;
+        // SAFETY: valid hwnd from EnumWindows; `pid` and `buf` are writable
+        // and the buffer length is passed.
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        if pid != search.pid {
+            return 1;
+        }
+        let mut buf = [0u16; 64];
+        let len = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+        if len > 0 && buf[..len as usize] == search.title[..] {
+            search.found = hwnd;
+            return 0; // stop
+        }
+        1
+    }
+
+    let mut search = Search {
+        title: title.encode_utf16().collect(),
+        pid: std::process::id(),
+        found: std::ptr::null_mut(),
+    };
+    // SAFETY: `visit` only dereferences lparam as the `Search` we pass, which
+    // outlives the call. The return value only says whether we stopped early.
+    unsafe { EnumWindows(Some(visit), &mut search as *mut Search as LPARAM) };
+    if search.found.is_null() {
+        return false;
+    }
+    // SAFETY: `found` is a window of our own process that was just enumerated.
+    unsafe {
+        let ex_style = GetWindowLongW(search.found, GWL_EXSTYLE) as u32;
+        if ex_style & WS_EX_LAYERED == 0 {
+            return false;
+        }
+        SetLayeredWindowAttributes(search.found, 0, 255, LWA_ALPHA) != 0
+    }
+}
+
+#[cfg(not(windows))]
+pub fn fix_layered_window(_title: &str) -> bool {
+    true
+}

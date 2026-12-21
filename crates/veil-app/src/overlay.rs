@@ -44,6 +44,8 @@ pub struct Overlay {
     /// once the panel size is known.
     needs_placement: bool,
     parked: bool,
+    /// See `platform::fix_layered_window`.
+    layered_fixed: bool,
 }
 
 impl Overlay {
@@ -57,6 +59,7 @@ impl Overlay {
             pending_demo: config.demo_item,
             needs_placement: false,
             parked: true,
+            layered_fixed: false,
         }
     }
 
@@ -90,6 +93,14 @@ impl eframe::App for Overlay {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+
+        if !self.layered_fixed {
+            self.layered_fixed = platform::fix_layered_window(crate::WINDOW_TITLE);
+            if !self.layered_fixed {
+                // The native window may not exist yet: try again shortly.
+                ctx.request_repaint_after(Duration::from_millis(50));
+            }
+        }
 
         if let Some(text) = self.pending_demo.take() {
             self.show_text(&text);
