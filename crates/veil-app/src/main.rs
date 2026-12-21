@@ -6,6 +6,7 @@
 //!   veilui --demo     show a sample item right away (no game needed)
 
 mod clipboard;
+mod fonts;
 mod overlay;
 mod platform;
 

@@ -6,7 +6,7 @@ use veil_eval::{Evaluation, Evaluator, QuickEvaluator};
 use veil_item::{Item, Rarity};
 
 use crate::clipboard::{self, ClipEvent};
-use crate::platform;
+use crate::{fonts, platform};
 
 /// Initial window size. After each item the window shrinks to the panel, so
 /// nothing but the panel is ever on screen.
@@ -50,6 +50,7 @@ pub struct Overlay {
 
 impl Overlay {
     pub fn new(cc: &eframe::CreationContext<'_>, config: Config) -> Self {
+        println!("{}", fonts::install(&cc.egui_ctx));
         let (tx, rx) = mpsc::channel();
         clipboard::spawn_watcher(tx, cc.egui_ctx.clone(), config.require_game_focus);
         Self {
@@ -166,9 +167,19 @@ fn panel_frame(content: &Content) -> egui::Frame {
 fn item_ui(ui: &mut egui::Ui, item: &Item, eval: &Evaluation) {
     let color = rarity_color(item.rarity);
     if let Some(name) = &item.name {
-        ui.label(RichText::new(name).strong().size(16.0).color(color));
+        ui.label(
+            RichText::new(name)
+                .family(fonts::heading())
+                .size(18.0)
+                .color(color),
+        );
     }
-    ui.label(RichText::new(&item.base_type).color(color));
+    ui.label(
+        RichText::new(&item.base_type)
+            .family(fonts::heading())
+            .size(16.0)
+            .color(color),
+    );
 
     let mut meta = Vec::new();
     if let Some(class) = &item.item_class {
