@@ -1,16 +1,19 @@
 //! Game-like fonts for the overlay panel.
 //!
 //! Path of Exile uses Fontin by exljbris (Fontin SmallCaps for item names,
-//! Fontin Regular for text). Its license does not allow shipping the font
-//! files in this repository, so VeilUI looks for fonts the player installed
-//! (free download from exljbris / Font Squirrel) or put into a `fonts`
-//! folder next to `veilui.exe`. Without them the panel uses egui's default
-//! font, so nothing breaks.
+//! Fontin Regular for text). Its license does not allow redistributing the
+//! font files, so VeilUI ships Alegreya and Alegreya SC instead (SIL Open
+//! Font License, see `assets/fonts/OFL.txt`): a similar humanist serif with
+//! small caps and Cyrillic. If the player installed Fontin, or put it into a
+//! `fonts` folder next to `veilui.exe`, Fontin is used first.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use eframe::egui::{self, FontData, FontDefinitions, FontFamily};
+
+const ALEGREYA: &[u8] = include_bytes!("../assets/fonts/Alegreya-Variable.ttf");
+const ALEGREYA_SC: &[u8] = include_bytes!("../assets/fonts/AlegreyaSC-Regular.ttf");
 
 /// Font family for item names and base types (Fontin SmallCaps when found).
 pub fn heading() -> FontFamily {
@@ -39,43 +42,47 @@ pub fn install(ctx: &egui::Context) -> String {
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
+    defs.font_data
+        .insert("alegreya".into(), Arc::new(FontData::from_static(ALEGREYA)));
+    defs.font_data.insert(
+        "alegreya-sc".into(),
+        Arc::new(FontData::from_static(ALEGREYA_SC)),
+    );
     let mut load = |key: &str, path: &Option<PathBuf>| -> Option<String> {
         let bytes = std::fs::read(path.as_ref()?).ok()?;
         defs.font_data
             .insert(key.to_string(), Arc::new(FontData::from_owned(bytes)));
         Some(key.to_string())
     };
-    let small_caps = load("fontin-smallcaps", &found.small_caps);
-    let regular = load("fontin-regular", &found.regular);
+    let fontin_sc = load("fontin-smallcaps", &found.small_caps);
+    let fontin = load("fontin-regular", &found.regular);
 
-    // Body text: Fontin Regular, else SmallCaps, then egui defaults as
-    // fallback for glyphs Fontin lacks (Cyrillic, symbols).
-    let body: Vec<String> = regular
-        .iter()
-        .chain(small_caps.iter())
-        .cloned()
-        .chain(defaults.iter().cloned())
-        .collect();
-    let head: Vec<String> = small_caps
-        .iter()
-        .chain(regular.iter())
-        .cloned()
-        .chain(defaults)
-        .collect();
+    // Fontin first when installed; Alegreya covers what Fontin lacks
+    // (Cyrillic), then egui defaults for symbols.
+    let chain = |first: &[Option<String>], fallback: &[&str]| -> Vec<String> {
+        first
+            .iter()
+            .flatten()
+            .cloned()
+            .chain(fallback.iter().map(|s| s.to_string()))
+            .chain(defaults.iter().cloned())
+            .collect()
+    };
+    let body = chain(&[fontin], &["alegreya"]);
+    let head = chain(&[fontin_sc], &["alegreya-sc", "alegreya"]);
     defs.families.insert(FontFamily::Proportional, body);
     defs.families.insert(heading(), head);
     ctx.set_fonts(defs);
 
-    match (&found.small_caps, &found.regular) {
-        (None, None) => "Fontin not found, using the default font (see README: Fonts)".to_string(),
-        (sc, reg) => format!(
-            "Fonts: SmallCaps {}, Regular {}",
-            sc.as_deref()
-                .map_or("-".into(), |p| p.display().to_string()),
-            reg.as_deref()
-                .map_or("-".into(), |p| p.display().to_string()),
-        ),
-    }
+    let show = |p: &Option<PathBuf>, builtin: &str| {
+        p.as_deref()
+            .map_or(builtin.to_string(), |p| p.display().to_string())
+    };
+    format!(
+        "Fonts: headings {}, text {}",
+        show(&found.small_caps, "Alegreya SC (built-in)"),
+        show(&found.regular, "Alegreya (built-in)"),
+    )
 }
 
 /// `fonts` next to the executable first, then per-user and system fonts.

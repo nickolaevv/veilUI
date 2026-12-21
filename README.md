@@ -46,20 +46,19 @@ cargo run --release -p veil-app -- --demo  # сразу показать при�
 - Язык клиента **английский**: Path of Building и trade API работают с английским текстом модов.
   С русским клиентом VeilUI покажет подсказку вместо оценки.
 
-## Шрифты как в игре
+## Шрифты
 
-Path of Exile использует шрифт **Fontin** (exljbris): Fontin SmallCaps для названий
-предметов и Fontin Regular для текста. Лицензия Fontin бесплатная, но не разрешает
-распространять файлы шрифта, поэтому в репозитории их нет. Чтобы панель выглядела
-как в игре:
+В игре используется **Fontin** (exljbris), но его лицензия не разрешает
+распространять файлы шрифта. Поэтому в `veilui.exe` встроены похожие свободные
+шрифты **Alegreya SC** (названия предметов) и **Alegreya** (текст), оба с
+кириллицей, лицензия SIL Open Font License 1.1
+([crates/veil-app/assets/fonts/OFL.txt](crates/veil-app/assets/fonts/OFL.txt)).
 
-1. Скачай Fontin бесплатно: https://www.fontsquirrel.com/fonts/fontin
-2. Установи `Fontin-SmallCaps.otf` и `Fontin-Regular.otf` (правый клик → «Установить»)
-   **или** положи их в папку `fonts` рядом с `veilui.exe`.
-
-VeilUI ищет шрифты в `fonts` рядом с exe, затем в пользовательских и системных
-шрифтах Windows. Что нашлось, пишется в консоль при старте. Без Fontin используется
-стандартный шрифт.
+Если хочешь точь-в-точь как в игре, скачай Fontin бесплатно
+(https://www.fontsquirrel.com/fonts/fontin) и установи `Fontin-SmallCaps.otf`
+и `Fontin-Regular.otf` или положи их в папку `fonts` рядом с `veilui.exe`.
+Тогда VeilUI возьмёт Fontin, а Alegreya останется запасным шрифтом для
+кириллицы. Какие шрифты выбраны, пишется в консоль при старте.
 
 Закрыть VeilUI: закрой консольное окно (трей-иконка будет позже).
 
