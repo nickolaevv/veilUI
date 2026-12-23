@@ -1,0 +1,19 @@
+Item Class: Quarterstaves
+Rarity: Unique
+The Blood Thorn
+Gnarled Quarterstaff
+--------
+Quarterstaff
+Physical Damage: 15-28 (augmented)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.40
+--------
+Requires: Level 11, 21 Str, 21 Dex
+--------
+Item Level: 34
+--------
+Adds 3 to 5 Physical Damage
+Causes Bleeding on Hit
+--------
+The forests of the Vastiri held many secrets
+mystic and dark.

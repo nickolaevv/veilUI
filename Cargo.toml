@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/veil-item", "crates/veil-eval", "crates/veil-build", "crates/veil-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+repository = "https://github.com/nickolaevv/veilui"
+
+[workspace.dependencies]
+veil-item = { path = "crates/veil-item" }
+veil-eval = { path = "crates/veil-eval" }
+veil-build = { path = "crates/veil-build" }
+
+[profile.release]
+lto = "thin"
+strip = true

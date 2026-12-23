@@ -1,0 +1,24 @@
+[package]
+name = "veil-app"
+description = "VeilUI overlay for Path of Exile 2"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "veilui"
+path = "src/main.rs"
+
+[dependencies]
+veil-item.workspace = true
+veil-eval.workspace = true
+veil-build.workspace = true
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11"] }
+arboard = { version = "3.7", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.28"
+rfd = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_UI_WindowsAndMessaging"] }

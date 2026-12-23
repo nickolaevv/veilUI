@@ -1,0 +1,9 @@
+[package]
+name = "veil-build"
+description = "Finds and reads Path of Building (PoE2) build files"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+quick-xml = "0.43"
+directories = "6"

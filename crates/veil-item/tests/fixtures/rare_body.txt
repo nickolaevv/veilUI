@@ -1,0 +1,23 @@
+Item Class: Body Armours
+Rarity: Rare
+Doom Shell
+Chain Mail
+--------
+Quality: +20% (augmented)
+Armour: 423 (augmented)
+Evasion Rating: 312 (augmented)
+--------
+Requires: Level 54, 46 Str, 46 Dex
+--------
+Sockets: S S 
+--------
+Item Level: 79
+--------
++12% to Fire Resistance (rune)
+--------
++92 to maximum Life
++38% to Cold Resistance
++25% to Lightning Resistance
+24% increased Armour and Evasion
+--------
+Corrupted
