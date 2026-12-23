@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/veil-item", "crates/veil-eval", "crates/veil-build", "crates/veil-app"]
+members = ["crates/veil-item", "crates/veil-eval", "crates/veil-build", "crates/veil-pob", "crates/veil-app"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ repository = "https://github.com/nickolaevv/veilui"
 veil-item = { path = "crates/veil-item" }
 veil-eval = { path = "crates/veil-eval" }
 veil-build = { path = "crates/veil-build" }
+veil-pob = { path = "crates/veil-pob" }
 
 [profile.release]
 lto = "thin"

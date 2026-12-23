@@ -1,5 +1,5 @@
-//! Item evaluation. [`QuickEvaluator`] is build-agnostic until Path of
-//! Building is wired in (see `docs/ARCHITECTURE.md`).
+//! What the panel shows about an item. [`QuickEvaluator`] ignores the build
+//! and is the fallback when Path of Building cannot answer.
 
 use veil_item::{Item, ModKind};
 
@@ -8,7 +8,9 @@ pub struct StatLine {
     pub label: String,
     pub value: f64,
     pub percent: bool,
-    /// `true` when higher is better for this build.
+    /// Relative change in percent, shown after the value.
+    pub change: Option<f64>,
+    /// `None`: a positive value is good.
     pub good: Option<bool>,
 }
 
@@ -18,18 +20,24 @@ impl StatLine {
             label: label.to_string(),
             value,
             percent,
+            change: None,
             good: None,
         }
     }
 
     pub fn formatted_value(&self) -> String {
-        let sign = if self.value >= 0.0 { "+" } else { "" };
+        let value = (self.value * 10.0).round() / 10.0;
+        let sign = if value >= 0.0 { "+" } else { "" };
         let pct = if self.percent { "%" } else { "" };
-        if self.value.fract() == 0.0 {
-            format!("{sign}{}{pct}", self.value as i64)
+        let mut text = if value.fract() == 0.0 {
+            format!("{sign}{}{pct}", value as i64)
         } else {
-            format!("{sign}{:.1}{pct}", self.value)
+            format!("{sign}{value:.1}{pct}")
+        };
+        if let Some(change) = self.change {
+            text.push_str(&format!(" ({change:+.1}%)"));
         }
+        text
     }
 }
 
@@ -37,12 +45,9 @@ impl StatLine {
 pub struct Evaluation {
     pub verdict: Option<String>,
     pub stats: Vec<StatLine>,
+    /// Problems the player must not miss, such as unmet requirements.
+    pub warnings: Vec<String>,
     pub notes: Vec<String>,
-}
-
-pub trait Evaluator: Send {
-    fn name(&self) -> &str;
-    fn evaluate(&mut self, item: &Item) -> Evaluation;
 }
 
 #[derive(Debug, Default)]
@@ -63,12 +68,8 @@ struct Totals {
     move_speed: f64,
 }
 
-impl Evaluator for QuickEvaluator {
-    fn name(&self) -> &str {
-        "quick"
-    }
-
-    fn evaluate(&mut self, item: &Item) -> Evaluation {
+impl QuickEvaluator {
+    pub fn evaluate(&self, item: &Item) -> Evaluation {
         let mut t = Totals::default();
         for m in &item.mods {
             if m.kind == ModKind::Enchant {
@@ -111,9 +112,9 @@ impl Evaluator for QuickEvaluator {
         push("Movement Speed", t.move_speed, true);
 
         Evaluation {
-            verdict: None,
             stats,
-            notes: vec!["Build not loaded: showing item stats only".to_string()],
+            notes: vec!["Только свойства предмета, без учёта билда".to_string()],
+            ..Default::default()
         }
     }
 }
@@ -196,5 +197,9 @@ Item Level: 75
     fn formats_values() {
         assert_eq!(StatLine::new("x", 12.0, true).formatted_value(), "+12%");
         assert_eq!(StatLine::new("x", -3.5, false).formatted_value(), "-3.5");
+        assert_eq!(StatLine::new("x", 6.96, false).formatted_value(), "+7");
+        let mut line = StatLine::new("x", 52.0, false);
+        line.change = Some(6.666);
+        assert_eq!(line.formatted_value(), "+52 (+6.7%)");
     }
 }

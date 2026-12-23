@@ -12,6 +12,7 @@ path = "src/main.rs"
 veil-item.workspace = true
 veil-eval.workspace = true
 veil-build.workspace = true
+veil-pob.workspace = true
 directories = "6"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
