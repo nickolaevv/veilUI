@@ -1,6 +1,5 @@
-//! Tray icon: the only visible part of VeilUI when no panel is shown.
-//! Release builds have no console, so this is how a player picks their
-//! build, finds the settings and quits.
+//! Release builds have no console: the tray menu is how a player picks a
+//! build and quits.
 
 use std::sync::mpsc::Sender;
 
@@ -77,7 +76,6 @@ mod imp {
         }
     }
 
-    /// 32x32 violet ring, drawn in code so no image asset is needed.
     fn icon() -> Icon {
         const N: u32 = 32;
         let mut rgba = Vec::with_capacity((N * N * 4) as usize);
@@ -99,7 +97,6 @@ mod imp {
     }
 }
 
-/// No tray outside Windows (development builds): run without it.
 #[cfg(not(windows))]
 pub struct Tray;
 

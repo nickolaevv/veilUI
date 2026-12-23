@@ -1,8 +1,4 @@
-//! Parser for Path of Exile 2 item text.
-//!
-//! In game, hovering an item and pressing `Ctrl+C` copies a plain-text
-//! description to the clipboard (`Ctrl+Alt+C` copies the "advanced" variant
-//! with affix names and tiers). This crate turns that text into an [`Item`].
+//! Parser for item text copied in game with `Ctrl+C` / `Ctrl+Alt+C`.
 //!
 //! The parser is deliberately lenient: unknown sections are kept as
 //! modifiers or flavour text instead of failing, because GGG changes the
@@ -15,7 +11,6 @@ pub use modifier::{AffixInfo, AffixKind, ModKind, Modifier};
 
 const SEPARATOR: &str = "--------";
 
-/// Item rarity as shown in the `Rarity:` line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rarity {
     Normal,
@@ -41,17 +36,14 @@ impl Rarity {
     }
 }
 
-/// A `Key: Value` line from the properties block (armour, damage, quality...).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Property {
     pub name: String,
     pub value: String,
-    /// The game marks values changed by mods or quality with `(augmented)`.
     pub augmented: bool,
 }
 
 impl Property {
-    /// First number in the value, e.g. `"+20%"` -> 20.0, `"10-20"` -> 10.0.
     pub fn number(&self) -> Option<f64> {
         modifier::numbers(&self.value).first().copied()
     }
@@ -69,11 +61,9 @@ pub struct Requirements {
 pub struct Item {
     pub item_class: Option<String>,
     pub rarity: Rarity,
-    /// Generated or unique name; `None` for normal/magic items.
     pub name: Option<String>,
-    /// Base type ("Advanced Chain Mail"). For magic items this is the full
-    /// line including affix words, because they cannot be split reliably
-    /// without a base type list.
+    /// For magic items this is the whole line with affix words: they cannot
+    /// be split off without a base type list.
     pub base_type: String,
     pub properties: Vec<Property>,
     pub requirements: Requirements,
@@ -83,7 +73,6 @@ pub struct Item {
     pub corrupted: bool,
     pub unidentified: bool,
     pub mirrored: bool,
-    /// Lines we did not understand (flavour text, usage hints, notes).
     pub other: Vec<String>,
 }
 
@@ -92,7 +81,6 @@ impl Item {
         self.properties.iter().find(|p| p.name == name)
     }
 
-    /// Display name: "Name, Base" for rares and uniques, otherwise the base.
     pub fn title(&self) -> String {
         match &self.name {
             Some(n) => format!("{n}, {}", self.base_type),
@@ -103,11 +91,8 @@ impl Item {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
-    /// The text is not an item description at all.
     NotAnItem,
-    /// The text looks like an item from a non-English game client.
     NonEnglishClient,
-    /// Header found but no base type line.
     MissingBaseType,
 }
 
@@ -125,8 +110,7 @@ impl std::fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-/// Header prefixes used by localized clients. Only used to give a helpful
-/// error instead of silently ignoring the copy.
+/// Localized headers, only to give a helpful error instead of ignoring the copy.
 const LOCALIZED_HEADERS: &[&str] = &[
     "Класс предмета:",
     "Редкость:",
@@ -136,7 +120,6 @@ const LOCALIZED_HEADERS: &[&str] = &[
     "Clase de objeto:",
 ];
 
-/// Cheap check used by the clipboard watcher before running the full parser.
 pub fn looks_like_item(text: &str) -> bool {
     let head = text.trim_start();
     head.starts_with("Item Class:")
@@ -144,7 +127,6 @@ pub fn looks_like_item(text: &str) -> bool {
         || LOCALIZED_HEADERS.iter().any(|h| head.starts_with(h))
 }
 
-/// Parse item text copied from the game.
 pub fn parse(text: &str) -> Result<Item, ParseError> {
     let text = text.replace("\r\n", "\n");
     let head = text.trim_start();
@@ -215,7 +197,6 @@ pub fn parse(text: &str) -> Result<Item, ParseError> {
 }
 
 fn parse_section(item: &mut Item, section: &[&str], first: bool, last: bool) {
-    // Single-line flags.
     if section.len() == 1 {
         match section[0] {
             "Corrupted" => return item.corrupted = true,

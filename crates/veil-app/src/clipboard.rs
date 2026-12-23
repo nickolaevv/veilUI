@@ -1,11 +1,6 @@
-//! Watches the clipboard for item text.
-//!
-//! We never read game memory and never inject input: the player presses
-//! `Ctrl+C` over an item as usual, the game puts the description on the
-//! clipboard, and we pick it up here. Polling is simple and has no global
-//! keyboard hook, which keeps us far from anything that looks like a bot.
-//! A Win32 clipboard listener (`AddClipboardFormatListener`) can replace the
-//! polling later without changing the rest of the app.
+//! Polls the clipboard instead of hooking Ctrl+C: a global hotkey would
+//! swallow the keypress, and no keyboard hook keeps us far from bot-like
+//! behaviour. We never read game memory or inject input.
 
 use std::sync::mpsc::Sender;
 use std::thread;

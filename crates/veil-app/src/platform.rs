@@ -1,7 +1,5 @@
-//! Thin OS layer. Everything Windows-specific lives here so the rest of the
-//! app builds (and can be developed) on any platform.
+//! All Windows-specific code, so the app also builds on other platforms.
 
-/// Window title of the game client.
 pub const GAME_WINDOW_TITLE: &str = "Path of Exile 2";
 
 /// Cursor position in physical screen pixels.
@@ -20,7 +18,6 @@ pub fn cursor_position() -> Option<(i32, i32)> {
     None
 }
 
-/// Title of the foreground window, used to react only to copies made in game.
 #[cfg(windows)]
 pub fn foreground_window_title() -> Option<String> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
@@ -41,8 +38,7 @@ pub fn foreground_window_title() -> Option<String> {
     None
 }
 
-/// `true` when the game window is focused. On platforms where we cannot tell,
-/// assume yes so the overlay can be developed outside Windows.
+/// Where we cannot tell (non-Windows), assume yes so the app can be developed.
 pub fn game_is_focused() -> bool {
     match foreground_window_title() {
         Some(title) => title == GAME_WINDOW_TITLE,
@@ -163,7 +159,6 @@ pub fn fix_layered_window(_title: &str) -> bool {
     true
 }
 
-/// Show a folder in Explorer.
 pub fn open_folder(dir: &std::path::Path) {
     let _ = std::fs::create_dir_all(dir);
     #[cfg(windows)]
@@ -172,7 +167,6 @@ pub fn open_folder(dir: &std::path::Path) {
     let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
 }
 
-/// Native "open file" dialog for a PoB build (`.xml`).
 #[cfg(windows)]
 pub fn pick_build_file(start: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
     let mut dialog = rfd::FileDialog::new()

@@ -1,4 +1,3 @@
-/// Where a modifier comes from, taken from the suffix the game appends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModKind {
     Explicit,
@@ -67,10 +66,8 @@ impl AffixInfo {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Modifier {
-    /// Line as shown in game, without the kind suffix and roll ranges.
     pub text: String,
-    /// Text with every number replaced by `#`, e.g. `+# to maximum Life`.
-    /// This matches the stat text used by the trade site and Path of Building.
+    /// `+# to maximum Life`: the stat text used by the trade site and PoB.
     pub template: String,
     pub values: Vec<f64>,
     pub kind: ModKind,

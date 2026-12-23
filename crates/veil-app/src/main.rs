@@ -4,9 +4,6 @@
 //!   veilui            normal mode, reacts to Ctrl+C in the game window
 //!   veilui --any-window   also react to item text copied in other windows
 //!   veilui --demo     show a sample item right away (no game needed)
-//!
-//! Settings live in the user profile (see `config.rs`); the tray icon picks
-//! the build and quits.
 
 // Release builds are started by double-click: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -55,7 +52,6 @@ fn main() -> eframe::Result {
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top()
-            // Clicks go straight to the game: the overlay can never steal input.
             .with_mouse_passthrough(true)
             .with_resizable(false)
             .with_taskbar(false)

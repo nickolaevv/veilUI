@@ -11,25 +11,17 @@ use crate::config::{self, Settings};
 use crate::tray::{Tray, TrayCommand};
 use crate::{fonts, platform};
 
-/// Initial window size. After each item the window shrinks to the panel, so
-/// nothing but the panel is ever on screen.
 pub const WINDOW_SIZE: [f32; 2] = [340.0, 360.0];
 /// Where the window waits while there is nothing to show: off every monitor,
 /// so an idle VeilUI is invisible even if window transparency is unavailable.
 pub const PARKED_POS: [f32; 2] = [-10_000.0, -10_000.0];
 const PANEL_MAX_WIDTH: f32 = 320.0;
-/// How long the startup / build-changed notice stays on screen.
 const NOTICE_FOR: Duration = Duration::from_secs(5);
-/// Gap between the cursor and the panel, in points.
 const CURSOR_GAP: f32 = 24.0;
 
 enum Content {
-    Item {
-        item: Box<Item>,
-        eval: Evaluation,
-    },
+    Item { item: Box<Item>, eval: Evaluation },
     Error(String),
-    /// Short notice from VeilUI itself (started, build changed).
     Notice(Vec<String>),
 }
 
@@ -101,7 +93,6 @@ impl Overlay {
         );
     }
 
-    /// Switch to a build and tell the player which one is in use.
     fn set_build(&mut self, build: Option<BuildInfo>, headline: &str) {
         let line = build_line(build.as_ref());
         config::log(&format!("Build: {line}"));
@@ -169,7 +160,7 @@ impl Overlay {
 
 impl eframe::App for Overlay {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        [0.0; 4] // fully transparent window background
+        [0.0; 4]
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -210,7 +201,6 @@ impl eframe::App for Overlay {
             }
             return;
         };
-        // Wake up again to hide the panel when its time is up.
         ctx.request_repaint_after(shown.duration.saturating_sub(shown.since.elapsed()));
 
         let panel = panel_frame(&shown.content).show(ui, |ui| {
@@ -224,7 +214,7 @@ impl eframe::App for Overlay {
             }
         });
 
-        // Shrink the window to the panel (+1 point for the border).
+        // +1 point for the border stroke.
         let size = panel.response.rect.max.to_vec2() + egui::vec2(1.0, 1.0);
         if (ctx.content_rect().size() - size).length() > 1.0 {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
@@ -370,11 +360,8 @@ fn rarity_color(r: Rarity) -> Color32 {
     }
 }
 
-/// Move the overlay window next to the mouse cursor, flipping it to the
-/// other side when it would leave the monitor the cursor is on.
 fn move_near_cursor(ctx: &egui::Context, size: egui::Vec2) {
     let Some((x, y)) = platform::cursor_position() else {
-        // No cursor position (non-Windows dev builds): show at a fixed spot.
         ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
             100.0, 100.0,
         )));

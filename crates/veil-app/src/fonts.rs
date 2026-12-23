@@ -1,11 +1,6 @@
-//! Game-like fonts for the overlay panel.
-//!
-//! Path of Exile uses Fontin by exljbris (Fontin SmallCaps for item names,
-//! Fontin Regular for text). Its license does not allow redistributing the
-//! font files, so VeilUI ships Alegreya and Alegreya SC instead (SIL Open
-//! Font License, see `assets/fonts/OFL.txt`): a similar humanist serif with
-//! small caps and Cyrillic. If the player installed Fontin, or put it into a
-//! `fonts` folder next to `veilui.exe`, Fontin is used first.
+//! The game uses Fontin, whose license forbids redistribution, so we embed
+//! the similar Alegreya / Alegreya SC (OFL, with Cyrillic). Fontin is used
+//! first when the player has it installed or in `fonts` next to the exe.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,7 +10,6 @@ use eframe::egui::{self, FontData, FontDefinitions, FontFamily};
 const ALEGREYA: &[u8] = include_bytes!("../assets/fonts/Alegreya-Variable.ttf");
 const ALEGREYA_SC: &[u8] = include_bytes!("../assets/fonts/AlegreyaSC-Regular.ttf");
 
-/// Font family for item names and base types (Fontin SmallCaps when found).
 pub fn heading() -> FontFamily {
     FontFamily::Name("veil-heading".into())
 }
@@ -26,8 +20,6 @@ struct Found {
     regular: Option<PathBuf>,
 }
 
-/// Install game-like fonts into `ctx`. Returns a short description of what
-/// was loaded, for the startup log.
 pub fn install(ctx: &egui::Context) -> String {
     let found = search_dirs().iter().fold(Found::default(), |mut acc, dir| {
         let f = scan_dir(dir);
@@ -85,7 +77,6 @@ pub fn install(ctx: &egui::Context) -> String {
     )
 }
 
-/// `fonts` next to the executable first, then per-user and system fonts.
 fn search_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(exe_dir) = std::env::current_exe()

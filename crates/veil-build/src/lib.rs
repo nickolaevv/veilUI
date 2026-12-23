@@ -1,9 +1,5 @@
-//! Path of Building (PoE2) build files.
-//!
-//! Every player keeps their characters as PoB builds (imported from the game
-//! account inside PoB). VeilUI reads that XML file, so a friend only needs to
-//! have their character in PoB2: no API keys or setup. The GGG OAuth API is
-//! a later, optional source (see `docs/ARCHITECTURE.md`).
+//! Path of Building (PoE2) build files: a player only needs their character
+//! imported in PoB2, no API keys or setup.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -11,11 +7,9 @@ use std::time::SystemTime;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
-/// Summary of a build, read from the `<Build>` element.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BuildInfo {
     pub path: PathBuf,
-    /// File name without `.xml`, as PoB shows it in its build list.
     pub name: String,
     pub level: Option<u32>,
     pub class: Option<String>,
@@ -23,7 +17,6 @@ pub struct BuildInfo {
 }
 
 impl BuildInfo {
-    /// "Monk / Invoker, level 90".
     pub fn describe(&self) -> String {
         let class = match (&self.class, &self.ascendancy) {
             (Some(c), Some(a)) if a != "None" && !a.is_empty() => format!("{c} / {a}"),
@@ -41,7 +34,6 @@ impl BuildInfo {
 pub enum BuildError {
     Io(std::io::Error),
     Xml(String),
-    /// The file has no `<Build>` element, so it is not a PoB build.
     NotABuild,
 }
 
@@ -57,7 +49,6 @@ impl std::fmt::Display for BuildError {
 
 impl std::error::Error for BuildError {}
 
-/// Folders where PoB2 keeps builds by default, most likely first.
 pub fn default_build_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(user) = directories::UserDirs::new() {
@@ -116,7 +107,6 @@ pub fn load(path: &Path) -> Result<BuildInfo, BuildError> {
     Ok(info)
 }
 
-/// Read the `<Build level=".." className=".." ascendClassName="..">` element.
 pub fn parse(xml: &str) -> Result<BuildInfo, BuildError> {
     let mut reader = Reader::from_str(xml);
     loop {

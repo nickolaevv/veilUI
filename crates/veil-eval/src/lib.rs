@@ -1,21 +1,14 @@
-//! Item evaluation for VeilUI.
-//!
-//! The goal is a build-specific answer: "this item gives +X% DPS and +Y EHP
-//! compared to what you wear". That needs Path of Building (see
-//! `docs/ARCHITECTURE.md`). Until it is wired in, [`QuickEvaluator`] gives a
-//! build-agnostic summary of the defensive stats on the item, so the overlay
-//! is useful from day one.
+//! Item evaluation. [`QuickEvaluator`] is build-agnostic until Path of
+//! Building is wired in (see `docs/ARCHITECTURE.md`).
 
 use veil_item::{Item, ModKind};
 
-/// One row in the overlay, e.g. "Life +92" or "DPS +4.2%".
 #[derive(Debug, Clone, PartialEq)]
 pub struct StatLine {
     pub label: String,
     pub value: f64,
-    /// Formatting hint: shown as `+12%` instead of `+12`.
     pub percent: bool,
-    /// For build comparisons: `true` when higher is better for this build.
+    /// `true` when higher is better for this build.
     pub good: Option<bool>,
 }
 
@@ -42,10 +35,8 @@ impl StatLine {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Evaluation {
-    /// Short verdict, e.g. "Upgrade: +6% DPS". `None` when not computed.
     pub verdict: Option<String>,
     pub stats: Vec<StatLine>,
-    /// Hints shown in small text (what is not modelled, errors...).
     pub notes: Vec<String>,
 }
 
@@ -54,7 +45,6 @@ pub trait Evaluator: Send {
     fn evaluate(&mut self, item: &Item) -> Evaluation;
 }
 
-/// Build-agnostic summary of life, energy shield, resistances and attributes.
 #[derive(Debug, Default)]
 pub struct QuickEvaluator;
 
