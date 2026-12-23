@@ -79,6 +79,30 @@ fn minion_build() -> String {
     )
 }
 
+const POISON_RING: &str = "Item Class: Rings
+Rarity: Rare
+Venom Knot
+Sapphire Ring
+--------
+Item Level: 75
+--------
+80% increased Magnitude of Poison you inflict
+";
+
+/// The fixture with a dagger and a skill that PoB rates per use.
+fn poison_build() -> String {
+    let gem = BUILD
+        .lines()
+        .find(|l| l.contains("nameSpec=\"Falling Thunder\""))
+        .unwrap();
+    BUILD
+        .replace(
+            gem,
+            r#"<Gem count="1" enabled="true" enableGlobal1="true" enableGlobal2="true" gemId="Metadata/Items/Gems/SkillGemViperStrike" level="10" quality="0" nameSpec="Viper Strike"/>"#,
+        )
+        .replace("Wrapped Quarterstaff", "Honed Dagger")
+}
+
 const STAFF: &str = "Item Class: Quarterstaves
 Rarity: Rare
 Doom Spire
@@ -212,6 +236,12 @@ fn compares_items_against_a_build() {
     let best = &minion.slots[0];
     assert!(best.damage_key.as_deref().unwrap().starts_with("Minion."));
     assert!(best.damage_percent.unwrap() > 0.0);
+
+    engine.load_build("Poison", &poison_build()).unwrap();
+    let poison = engine.compare(POISON_RING).unwrap();
+    let best = &poison.slots[0];
+    assert_eq!(best.damage_key.as_deref(), Some("CombinedAvg"));
+    assert!(best.damage_percent.unwrap() > 10.0);
 
     assert!(before == snapshot(&dir), "PoB files were changed");
 }

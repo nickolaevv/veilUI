@@ -107,15 +107,19 @@ local damageLabels = {
 	CombinedDPS = "Combined DPS",
 	TotalDPS = "Hit DPS",
 	AverageDamage = "Average Damage",
+	CombinedAvg = "Combined Total Damage",
 }
 
-local function damageMetric(base, minionSkill)
+local function damageMetric(base, env, minionSkill)
 	if (base.FullDPS or 0) > 0 then
 		return "FullDPS", false
 	end
 	local minion = minionSkill and base.Minion ~= nil
 	local source = minion and base.Minion or base
-	for _, stat in ipairs({ "CombinedDPS", "TotalDPS", "AverageDamage" }) do
+	local skill = (minion and env.minion or env.player).mainSkill
+	-- PoB rates skills like Viper Strike per use; their CombinedDPS leaves out ailments.
+	local perUse = skill and skill.activeEffect.statSet.skillFlags.showAverage
+	for _, stat in ipairs(perUse and { "CombinedAvg", "AverageDamage" } or { "CombinedDPS", "TotalDPS", "AverageDamage" }) do
 		if (source[stat] or 0) > 0 then
 			return stat, minion
 		end
@@ -144,7 +148,7 @@ local function compareSlot(item, slot, calcFunc, base, level)
 		unmet = { },
 	}
 
-	local stat, minion = damageMetric(base, minionSkill)
+	local stat, minion = damageMetric(base, env, minionSkill)
 	if stat then
 		local old = (minion and base.Minion or base)[stat]
 		local new = (minion and (output.Minion or { }) or output)[stat] or 0
