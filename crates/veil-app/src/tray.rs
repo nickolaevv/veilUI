@@ -8,6 +8,7 @@ use eframe::egui;
 #[cfg_attr(not(windows), allow(dead_code))] // only sent by the Windows tray
 pub enum TrayCommand {
     PickBuild,
+    PickPobDir,
     OpenSettingsFolder,
     Quit,
 }
@@ -30,6 +31,7 @@ mod imp {
         pub fn new(ctx: egui::Context, tx: Sender<TrayCommand>) -> Option<Self> {
             let build_label = MenuItem::new("Билд: не выбран", false, None);
             let pick = MenuItem::new("Выбрать билд PoB…", true, None);
+            let pob = MenuItem::new("Указать папку PoB2…", true, None);
             let open = MenuItem::new("Открыть папку настроек", true, None);
             let quit = MenuItem::new("Выход", true, None);
             let menu = Menu::new();
@@ -37,17 +39,24 @@ mod imp {
                 &build_label,
                 &PredefinedMenuItem::separator(),
                 &pick,
+                &pob,
                 &open,
                 &PredefinedMenuItem::separator(),
                 &quit,
             ])
             .ok()?;
 
-            let (pick_id, open_id, quit_id) =
-                (pick.id().clone(), open.id().clone(), quit.id().clone());
+            let (pick_id, pob_id, open_id, quit_id) = (
+                pick.id().clone(),
+                pob.id().clone(),
+                open.id().clone(),
+                quit.id().clone(),
+            );
             MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
                 let cmd = if event.id == pick_id {
                     TrayCommand::PickBuild
+                } else if event.id == pob_id {
+                    TrayCommand::PickPobDir
                 } else if event.id == open_id {
                     TrayCommand::OpenSettingsFolder
                 } else if event.id == quit_id {

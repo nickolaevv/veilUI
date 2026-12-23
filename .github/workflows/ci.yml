@@ -25,7 +25,18 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Integration tests run the real calculation engine; only its code and
+      # data are needed, not the gigabytes of art.
+      - name: Fetch Path of Building 2
+        shell: bash
+        run: |
+          git clone -q --depth=1 --filter=blob:none --no-checkout --branch v0.27.0 \
+            https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 "$RUNNER_TEMP/pob"
+          git -C "$RUNNER_TEMP/pob" sparse-checkout set --no-cone '*.lua' '*.xml'
+          git -C "$RUNNER_TEMP/pob" checkout -q
       - run: cargo test --workspace
+        env:
+          VEIL_POB_DIR: ${{ runner.temp }}/pob/src
       - run: cargo build --release -p veil-app
       - uses: actions/upload-artifact@v7
         with:

@@ -182,3 +182,13 @@ pub fn pick_build_file(start: Option<&std::path::Path>) -> Option<std::path::Pat
 pub fn pick_build_file(_start: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
     None
 }
+
+#[cfg(windows)]
+pub fn pick_folder(title: &str) -> Option<std::path::PathBuf> {
+    rfd::FileDialog::new().set_title(title).pick_folder()
+}
+
+#[cfg(not(windows))]
+pub fn pick_folder(_title: &str) -> Option<std::path::PathBuf> {
+    None
+}

@@ -4,6 +4,7 @@
 //!   veilui            normal mode, reacts to Ctrl+C in the game window
 //!   veilui --any-window   also react to item text copied in other windows
 //!   veilui --demo     show a sample item right away (no game needed)
+//!   veilui --pob-worker <dir>   internal: the Path of Building process
 
 // Release builds are started by double-click: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -13,6 +14,7 @@ mod config;
 mod fonts;
 mod overlay;
 mod platform;
+mod pob;
 mod tray;
 
 use eframe::egui;
@@ -38,6 +40,13 @@ Item Level: 75
 ";
 
 fn main() -> eframe::Result {
+    // Before anything else: a worker must not truncate the overlay's log.
+    let mut raw_args = std::env::args_os().skip(1);
+    if raw_args.next().is_some_and(|a| a == veil_pob::WORKER_FLAG) {
+        let dir = raw_args.next().unwrap_or_default();
+        std::process::exit(veil_pob::run_worker(dir.as_ref()));
+    }
+
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |flag: &str| args.iter().any(|a| a == flag);
     let mut settings = config::Settings::load();

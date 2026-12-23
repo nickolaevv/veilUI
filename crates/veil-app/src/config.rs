@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// Empty on first launch: the newest build in the PoB2 folder is picked.
     pub build_path: Option<PathBuf>,
+    /// Empty: the installed Path of Building 2 is found automatically.
+    pub pob_dir: Option<PathBuf>,
     pub show_seconds: u64,
     pub any_window: bool,
 }
@@ -19,6 +21,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             build_path: None,
+            pob_dir: None,
             show_seconds: 8,
             any_window: false,
         }
@@ -97,6 +100,7 @@ mod tests {
     fn round_trip() {
         let s = Settings {
             build_path: Some("C:/b.xml".into()),
+            pob_dir: Some("C:/PoB".into()),
             ..Default::default()
         };
         let back: Settings = toml::from_str(&toml::to_string_pretty(&s).unwrap()).unwrap();

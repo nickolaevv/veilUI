@@ -1,0 +1,14 @@
+[package]
+name = "veil-pob"
+description = "Item comparison through an installed Path of Building (PoE2)"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+veil-eval.workspace = true
+mlua = { version = "0.12", features = ["luajit", "vendored", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
